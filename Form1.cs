@@ -28,24 +28,24 @@ namespace OOP_Laba_4
     {
         public Point Position { get; protected set; }
         public Size Size { get; protected set; }
-        public Color color { get; set; }
+        public Color Color { get; set; }
         public bool IsSelected { get; set; }
         protected Shape(Point position, Size size, Color color)
         {
             Position = position;
             Size = size;
-            this.color = color;
+            this.Color = color;
         }
         public abstract void Draw(Graphics g);
         public abstract bool Contains(Point point);
         public virtual void Move(int dx, int dy, Size canvasSize)
         {
-            int NewX = Position.X + dx;
-            int NewY = Position.Y + dy;
+            int newX = Position.X + dx;
+            int newY = Position.Y + dy;
 
-            if (CanFit(NewX, NewY, Size, canvasSize))
+            if (CanFit(newX, newY, Size, canvasSize))
             {
-                Position = new Point(NewX, NewY);
+                Position = new Point(newX, newY);
             }
         }
         public virtual void Resize(int width, int height, Size canvasSize)
@@ -72,12 +72,14 @@ namespace OOP_Laba_4
                 x + size.Width <= canvasSize.Width &&
                 y + size.Height <= canvasSize.Height;
         }
-        public virtual void DrawSelectionFrame(Graphics g)
+        protected void DrawSelectionFrame(Graphics g)
         {
             if (!IsSelected) return;
 
-            using (Pen pen = new Pen(color, 2))
+            using (Pen pen = new Pen(Color, 2))
             {
+                pen.DashStyle = DashStyle.Dash;
+
                 g.DrawRectangle(
                     pen,
                     Position.X - 3,
@@ -97,7 +99,7 @@ namespace OOP_Laba_4
 
         public override void Draw(Graphics g)
         {
-            using (Pen pen = new Pen(color, 2))
+            using (Pen pen = new Pen(Color, 2))
             {
                 g.DrawRectangle(
                     pen,
@@ -119,7 +121,7 @@ namespace OOP_Laba_4
             Color color) : base(position, size, color) { }
         public override void Draw(Graphics g)
         {
-            using (Pen pen = new Pen(color, 2))
+            using (Pen pen = new Pen(Color, 2))
             {
                 g.DrawEllipse(
                     pen,
@@ -166,7 +168,7 @@ namespace OOP_Laba_4
         {
             Point[] points = GetPoints();
 
-            using (Pen pen = new Pen(color, 2))
+            using (Pen pen = new Pen(Color, 2))
             {
                 g.DrawPolygon(pen, points);
             }
@@ -204,7 +206,7 @@ namespace OOP_Laba_4
         }
         public override void Draw(Graphics g)
         {
-            using (Pen pen = new Pen(color, 2))
+            using (Pen pen = new Pen(Color, 2))
             {
                 g.DrawLine(pen, GetStartPoint(), GetEndPoint());
             }
@@ -221,14 +223,14 @@ namespace OOP_Laba_4
             double dx = end.X - start.X;
             double dy = end.Y - start.Y;
 
-            double lenghtSquared = dx * dx + dy * dy;
+            double lengthSquared = dx * dx + dy * dy;
 
-            if (lenghtSquared == 0)
+            if (lengthSquared == 0)
                 return false;
 
             double t = 
                 ((point.X - start.X) * dx + 
-                (point.Y - start.Y) * dy) / lenghtSquared;
+                (point.Y - start.Y) * dy) / lengthSquared;
 
             if (t < 0)
                 t = 0;
@@ -236,8 +238,8 @@ namespace OOP_Laba_4
             if (t > 1)
                 t = 1;
 
-            double closestX = start.X - t * dx;
-            double closestY = start.Y - t * dy;
+            double closestX = start.X + t * dx;
+            double closestY = start.Y + t * dy;
 
             double distanceX = point.X - closestX;
             double distanceY = point.Y - closestY;
@@ -253,8 +255,18 @@ namespace OOP_Laba_4
             Point position,
             int side,
             Color color)
-            : base(position, side, side, color)
+            : base(position, new Size(side, side), color) { }
+        public override void Resize(int width, int height, Size canvasSize)
         {
+            if (width <= 0 || height <= 0)
+                return;
+
+            int side = Math.Min(width, height); 
+
+            Size newSize = new Size(side, side);
+            
+            if (CanFit(Position.X, Position.Y, newSize, canvasSize))
+                Size = newSize;
         }
     }
     public class CircleShape : EllipseShape
@@ -263,12 +275,12 @@ namespace OOP_Laba_4
             Point position,
             int radius,
             Color color)
-            : base(
-                position,
-                radius * 2,
-                radius * 2,
-                color)
+            : base(position, new Size(radius * 2, radius * 2), color) { }
+        public override void Resize(int width, int height, Size canvasSize)
         {
+            int diameter = Math.Min(width, height);
+
+            base.Resize(diameter, diameter, canvasSize);
         }
     }
 }
